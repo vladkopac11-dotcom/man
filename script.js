@@ -22,7 +22,7 @@ menuLinks.forEach(link => {
 // === 2. НАЛАШТУВАННЯ API КЛЮЧА ===
 // Якщо пізніше зробиш власний проксі (напр. Cloudflare Worker), вкажи його URL тут:
 const PROXY_URL = ''; 
-const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 const apiModal = document.getElementById('apiModal');
 const apiKeyInput = document.getElementById('apiKeyInput');
