@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 // === 1. БУРГЕР-МЕНЮ У ПРАВОМУ ВЕРХНЬОМУ КУТІ ===
 const burgerBtn = document.getElementById('burgerBtn');
 const sideMenu = document.getElementById('sideMenu');
@@ -295,3 +296,6 @@ async function analyzeText() {
         btn.textContent = 'Перевірити текст';
     }
 }
+=======
+
+>>>>>>> 0d40199f13c1f1b6bf7432bd0eaa79e72577810c
