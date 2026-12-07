@@ -1,180 +1,135 @@
-
 <!DOCTYPE html>
 <html lang="uk">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DeepCheck — Детектор діпфейків</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <title>DeepCheck — Аналіз зображень і текстів</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <!-- Шапка сайту -->
-    <header class="header">
-        <a href="#" class="logo">DeepCheck</a>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <a href="#" class="brand">Deep<span>Check</span></a>
 
-        <div class="header-right">
-            <button class="api-settings-btn" id="openApiModalBtn" title="Налаштування ШІ">
-                🔑 API ключ
-            </button>
+            <nav class="nav-links">
+                <a href="#about">Про проєкт</a>
+                <a href="#detector">Перевірка</a>
+                <a href="#how">Як працює</a>
+            </nav>
 
-            <!-- Кнопка бургер-меню у правому верхньому куті -->
-            <button class="burger-btn" id="burgerBtn" aria-label="Відкрити меню" aria-expanded="false">
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
+            <div class="topbar-actions">
+                <button class="key-btn" id="openApiModalBtn">Ключ API</button>
+                <button class="burger-btn" id="burgerBtn" aria-label="Меню" aria-expanded="false">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
         </div>
     </header>
 
-    <!-- Затемнення фону при відкритому меню -->
     <div class="menu-overlay" id="menuOverlay"></div>
 
-    <!-- Виїжджаюча панель навігації -->
-    <nav class="side-menu" id="sideMenu">
-        <div class="side-menu-header">
-            <span class="logo">DeepCheck</span>
-            <div class="lang">
-                <span class="flag-dot"></span> Укр
-            </div>
+    <aside class="side-menu" id="sideMenu">
+        <div class="side-menu-top">
+            <span class="brand">Deep<span>Check</span></span>
+            <span class="lang-tag">UA</span>
         </div>
-
-        <div class="side-menu-links">
+        <div class="side-menu-nav">
             <a href="#about" class="menu-link">Про проєкт</a>
-            <a href="#detector" class="menu-link active">Детектор</a>
-            <a href="#how" class="menu-link">Як це працює</a>
-            <a href="#schools" class="menu-link">Для навчання</a>
+            <a href="#detector" class="menu-link">Перевірка</a>
+            <a href="#how" class="menu-link">Як працює</a>
         </div>
-
-        <div class="side-menu-footer">
-            <a href="#detector" class="btn-orange full-btn">Спробувати</a>
+        <div class="side-menu-bottom">
+            <a href="#detector" class="action-link">До перевірки</a>
         </div>
-    </nav>
+    </aside>
 
-    <!-- Основна частина -->
-    <main class="container">
-        <section class="intro">
-            <h1>Детектор діпфейків</h1>
-            <p class="subtitle">
-                Досліджуйте, аналізуйте та виявляйте штучні маніпуляції у відео, фото та текстах за допомогою штучного інтелекту.
+    <main class="page">
+        <section class="hero">
+            <p class="kicker">Дослідницький проєкт</p>
+            <h1>Перевірка зображень і текстів на ознаки генерації</h1>
+            <p class="lead">
+                Інструмент для аналізу фотографій і текстових фрагментів на можливі сліди штучної генерації або редагування.
             </p>
         </section>
 
-        <!-- Блок детектора -->
-        <section id="detector" class="detector-box">
-            <!-- Кнопки перемикання -->
-            <div class="tabs">
-                <button class="tab-btn active" onclick="openTab('media', this)">МЕДІА</button>
-                <button class="tab-btn" onclick="openTab('text', this)">ТЕКСТ</button>
+        <section id="detector" class="workspace">
+            <div class="mode-switch">
+                <button class="mode-btn active" onclick="openTab('media', this)">Зображення</button>
+                <button class="mode-btn" onclick="openTab('text', this)">Текст</button>
             </div>
 
-            <!-- Завантаження файлів -->
-            <div id="media-zone" class="media-wrapper">
-                <div id="dropZone" class="upload-block" onclick="document.getElementById('fileInput').click()">
+            <div id="media-zone" class="media-panel">
+                <div id="dropZone" class="drop-area" onclick="document.getElementById('fileInput').click()">
                     <input type="file" id="fileInput" accept="image/*" hidden onchange="handleFileSelect(this)">
-                    
-                    <div class="upload-icon">
-                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M12 19V5M5 12l7-7 7 7"/>
-                        </svg>
-                    </div>
-
-                    <div class="upload-text">
-                        <h3 id="file-title">Натисніть сюди або перетягніть зображення для перевірки</h3>
-                        <p class="file-types">Підтримуються зображення: JPG, PNG, WEBP (до 20 МБ)</p>
-                    </div>
+                    <p class="drop-title" id="file-title">Оберіть файл або перетягніть зображення сюди</p>
+                    <p class="drop-hint">JPG, PNG, WEBP — до 20 МБ</p>
                 </div>
 
-                <!-- Попередній перегляд та кнопка запуску ШІ -->
-                <div id="media-preview-box" class="preview-box" style="display: none;">
-                    <img id="previewImage" src="" alt="Попередній перегляд">
-                    <div class="preview-actions">
-                        <button class="btn-secondary" onclick="resetMedia()">Змінити файл</button>
-                        <button class="btn-blue" id="analyzeMediaBtn" onclick="analyzeMedia()">Перевірити через ШІ</button>
+                <div id="media-preview-box" class="preview-area" style="display: none;">
+                    <img id="previewImage" src="" alt="Обране зображення">
+                    <div class="preview-controls">
+                        <button class="secondary-btn" onclick="resetMedia()">Інший файл</button>
+                        <button class="primary-btn" id="analyzeMediaBtn" onclick="analyzeMedia()">Перевірити зображення</button>
                     </div>
                 </div>
             </div>
 
-            <!-- Перевірка тексту -->
-            <div id="text-zone" class="text-block" style="display: none;">
-                <textarea id="textInput" placeholder="Вставте текст новини, допису або повідомлення для перевірки на ШІ-генерацію та маніпуляції..."></textarea>
-                <button class="btn-blue" id="analyzeTextBtn" onclick="analyzeText()">Перевірити текст</button>
+            <div id="text-zone" class="text-panel" style="display: none;">
+                <textarea id="textInput" placeholder="Вставте текст для аналізу..."></textarea>
+                <div class="text-controls">
+                    <button class="primary-btn" id="analyzeTextBtn" onclick="analyzeText()">Перевірити текст</button>
+                </div>
             </div>
 
-            <!-- Блок виводу результату ШІ -->
-            <div id="result-box" class="result-box" style="display: none;">
-                <div class="result-header">
-                    <span class="result-badge" id="resultBadge">Аналіз ШІ</span>
-                    <span class="result-score" id="resultScore"></span>
+            <div id="result-box" class="output-area" style="display: none;">
+                <div class="output-top">
+                    <span class="output-label" id="resultBadge">Результат перевірки</span>
+                    <strong class="output-score" id="resultScore"></strong>
                 </div>
-                <div class="progress-bar">
-                    <div class="progress-fill" id="progressFill"></div>
+                <div class="meter">
+                    <div class="meter-fill" id="progressFill"></div>
                 </div>
-                <div class="result-content" id="resultContent"></div>
+                <div class="output-body" id="resultContent"></div>
             </div>
 
-            <!-- Теги -->
-            <div class="tags">
-                <span class="tag">Аналіз облич</span>
-                <span class="tag">Пошук артефактів</span>
-                <span class="tag">Перевірка тексту ШІ</span>
+            <div class="criteria-row">
+                <span class="pill">Пропорції та обличчя</span>
+                <span class="pill">Світлотіні та шум</span>
+                <span class="pill">Стиль тексту</span>
             </div>
         </section>
 
-        <!-- Нижні картки -->
-        <section id="about" class="cards">
-            <div class="card" id="how">
-                <div class="card-top">
-                    <div class="icon-box blue">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                        </svg>
-                    </div>
-                    <h3>Захист та приватність</h3>
-                </div>
-                <p>Ваш API-ключ зберігається виключно у пам'яті вашого браузера і не передається на сторонні сервери.</p>
-            </div>
+        <section class="notes">
+            <article id="about" class="note-item">
+                <h2>Про проєкт</h2>
+                <p>
+                    Робота присвячена дослідженню того, як розпізнавати згенеровані або змінені зображення та тексти й які обмеження мають автоматичні методи перевірки.
+                </p>
+            </article>
 
-            <div class="card">
-                <div class="card-top">
-                    <div class="icon-box purple">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="3" y="3" width="7" height="7" rx="1"/>
-                            <rect x="14" y="3" width="7" height="7" rx="1"/>
-                            <rect x="14" y="14" width="7" height="7" rx="1"/>
-                            <rect x="3" y="14" width="7" height="7" rx="1"/>
-                        </svg>
-                    </div>
-                    <h3>Мультимодальний аналіз</h3>
-                </div>
-                <p>Нейромережа перевіряє аномалії шкіри, очей, тіней, цифрових артефактів на фото, а також стильові ознаки згенерованого тексту.</p>
-            </div>
-
-            <div class="card" id="schools">
-                <div class="card-top">
-                    <div class="icon-box green">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="10"/>
-                            <path d="M12 6v6l4 2"/>
-                        </svg>
-                    </div>
-                    <h3>Швидкий результат</h3>
-                </div>
-                <p>Алгоритм оцінює ймовірність втручання штучного інтелекту за лічені секунди та пояснює знайдені підозрілі деталі.</p>
-            </div>
+            <article id="how" class="note-item">
+                <h2>Як це працює</h2>
+                <p>
+                    Зображення або текст передається на аналіз моделі, яка оцінює візуальні чи мовні ознаки та формує приблизну оцінку ймовірності генерації разом із поясненням.
+                </p>
+            </article>
         </section>
     </main>
 
-    <!-- Модальне вікно для API-ключа -->
     <div class="modal-backdrop" id="apiModal" style="display: none;">
-        <div class="modal-box">
-            <h3>Підключення Google Gemini API</h3>
-            <p>Вставте свій безкоштовний ключ з <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. Ключ збережеться лише у вашому браузері.</p>
+        <div class="modal-card">
+            <h3>Ключ доступу Gemini API</h3>
+            <p>
+                Введіть ключ з <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. Він зберігається лише у вашому браузері.
+            </p>
             <input type="password" id="apiKeyInput" placeholder="AIzaSy...">
-            <div class="modal-actions">
-                <button class="btn-secondary" onclick="closeApiModal()">Скасувати</button>
-                <button class="btn-blue" onclick="saveApiKey()">Зберегти ключ</button>
+            <div class="modal-buttons">
+                <button class="secondary-btn" onclick="closeApiModal()">Закрити</button>
+                <button class="primary-btn" onclick="saveApiKey()">Зберегти</button>
             </div>
         </div>
     </div>
@@ -182,6 +137,3 @@
     <script src="script.js"></script>
 </body>
 </html>
-=======
-
->>>>>>> 0d40199f13c1f1b6bf7432bd0eaa79e72577810c

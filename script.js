@@ -1,83 +1,137 @@
-
-// === 1. БУРГЕР-МЕНЮ У ПРАВОМУ ВЕРХНЬОМУ КУТІ ===
 const burgerBtn = document.getElementById('burgerBtn');
 const sideMenu = document.getElementById('sideMenu');
 const menuOverlay = document.getElementById('menuOverlay');
 const menuLinks = document.querySelectorAll('.side-menu a');
 
-function toggleMenu(forceClose = false) {
-    const isOpen = forceClose ? false : !sideMenu.classList.contains('open');
-    burgerBtn.classList.toggle('active', isOpen);
-    sideMenu.classList.toggle('open', isOpen);
-    menuOverlay.classList.toggle('open', isOpen);
-    burgerBtn.setAttribute('aria-expanded', String(isOpen));
+function toggleMenu(forceClose) {
+    let shouldOpen = !sideMenu.classList.contains('open');
+    if (forceClose) {
+        shouldOpen = false;
+    }
+
+    if (burgerBtn) {
+        burgerBtn.classList.toggle('active', shouldOpen);
+        burgerBtn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    }
+    if (sideMenu) {
+        sideMenu.classList.toggle('open', shouldOpen);
+    }
+    if (menuOverlay) {
+        menuOverlay.classList.toggle('open', shouldOpen);
+    }
 }
 
-burgerBtn.addEventListener('click', () => toggleMenu());
-menuOverlay.addEventListener('click', () => toggleMenu(true));
-menuLinks.forEach(link => {
-    link.addEventListener('click', () => toggleMenu(true));
-});
+if (burgerBtn) {
+    burgerBtn.addEventListener('click', function () {
+        toggleMenu(false);
+    });
+}
 
-// === 2. НАЛАШТУВАННЯ API КЛЮЧА ===
-// Якщо пізніше зробиш власний проксі (напр. Cloudflare Worker), вкажи його URL тут:
-const PROXY_URL = ''; 
+if (menuOverlay) {
+    menuOverlay.addEventListener('click', function () {
+        toggleMenu(true);
+    });
+}
+
+for (let i = 0; i < menuLinks.length; i++) {
+    menuLinks[i].addEventListener('click', function () {
+        toggleMenu(true);
+    });
+}
+
+const PROXY_URL = '';
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const STORAGE_KEY = 'deepcheck_gemini_key';
 
 const apiModal = document.getElementById('apiModal');
 const apiKeyInput = document.getElementById('apiKeyInput');
 const openApiModalBtn = document.getElementById('openApiModalBtn');
 
 function updateKeyButtonStatus() {
-    const savedKey = localStorage.getItem('deepcheck_gemini_key');
+    if (!openApiModalBtn) {
+        return;
+    }
+    const savedKey = localStorage.getItem(STORAGE_KEY);
     if (savedKey || PROXY_URL) {
-        openApiModalBtn.textContent = '✅ ШІ підключено';
-        openApiModalBtn.style.borderColor = '#2dd4bf';
+        openApiModalBtn.textContent = 'Ключ задано';
+        openApiModalBtn.style.borderColor = '#2e8b57';
+        openApiModalBtn.style.color = '#1f633d';
     } else {
-        openApiModalBtn.textContent = '🔑 API ключ';
-        openApiModalBtn.style.borderColor = '#26334d';
+        openApiModalBtn.textContent = 'Ключ API';
+        openApiModalBtn.style.borderColor = '#2e8b57';
+        openApiModalBtn.style.color = '#1f633d';
     }
 }
 
-openApiModalBtn.addEventListener('click', () => {
-    apiKeyInput.value = localStorage.getItem('deepcheck_gemini_key') || '';
-    apiModal.style.display = 'flex';
-});
+function openApiModal() {
+    if (apiKeyInput) {
+        apiKeyInput.value = localStorage.getItem(STORAGE_KEY) || '';
+    }
+    if (apiModal) {
+        apiModal.style.display = 'flex';
+    }
+}
 
 function closeApiModal() {
-    apiModal.style.display = 'none';
+    if (apiModal) {
+        apiModal.style.display = 'none';
+    }
 }
 
 function saveApiKey() {
+    if (!apiKeyInput) {
+        return;
+    }
     const key = apiKeyInput.value.trim();
     if (key) {
-        localStorage.setItem('deepcheck_gemini_key', key);
+        localStorage.setItem(STORAGE_KEY, key);
     } else {
-        localStorage.removeItem('deepcheck_gemini_key');
+        localStorage.removeItem(STORAGE_KEY);
     }
     updateKeyButtonStatus();
     closeApiModal();
 }
 
+if (openApiModalBtn) {
+    openApiModalBtn.addEventListener('click', openApiModal);
+}
+
+if (apiModal) {
+    apiModal.addEventListener('click', function (event) {
+        if (event.target === apiModal) {
+            closeApiModal();
+        }
+    });
+}
+
 updateKeyButtonStatus();
 
-// === 3. ПЕРЕМИКАННЯ ВКЛАДОК МЕДІА / ТЕКСТ ===
 function openTab(tabName, button) {
-    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-    button.classList.add('active');
+    const tabs = document.querySelectorAll('.mode-btn');
+    for (let i = 0; i < tabs.length; i++) {
+        tabs[i].classList.remove('active');
+    }
+    if (button) {
+        button.classList.add('active');
+    }
 
-    document.getElementById('result-box').style.display = 'none';
+    const resultBox = document.getElementById('result-box');
+    if (resultBox) {
+        resultBox.style.display = 'none';
+    }
+
+    const mediaZone = document.getElementById('media-zone');
+    const textZone = document.getElementById('text-zone');
 
     if (tabName === 'media') {
-        document.getElementById('media-zone').style.display = 'flex';
-        document.getElementById('text-zone').style.display = 'none';
+        if (mediaZone) mediaZone.style.display = 'flex';
+        if (textZone) textZone.style.display = 'none';
     } else {
-        document.getElementById('media-zone').style.display = 'none';
-        document.getElementById('text-zone').style.display = 'flex';
+        if (mediaZone) mediaZone.style.display = 'none';
+        if (textZone) textZone.style.display = 'flex';
     }
 }
 
-// === 4. ЗАВАНТАЖЕННЯ ТА DRAG-AND-DROP ЗОБРАЖЕНЬ ===
 let selectedFile = null;
 const dropZone = document.getElementById('dropZone');
 const fileInput = document.getElementById('fileInput');
@@ -85,71 +139,106 @@ const previewBox = document.getElementById('media-preview-box');
 const previewImage = document.getElementById('previewImage');
 
 function handleFileSelect(input) {
-    if (input.files && input.files[0]) {
+    if (input && input.files && input.files[0]) {
         processChosenFile(input.files[0]);
     }
 }
 
 function processChosenFile(file) {
-    if (!file.type.startsWith('image/')) {
-        alert('Будь ласка, оберіть зображення (JPG, PNG або WEBP).');
+    if (!file.type || !file.type.startsWith('image/')) {
+        alert('Оберіть зображення JPG, PNG або WEBP.');
         return;
     }
     if (file.size > 20 * 1024 * 1024) {
-        alert('Файл занадто великий. Максимальний розмір — 20 МБ.');
+        alert('Файл завеликий (максимум 20 МБ).');
         return;
     }
 
     selectedFile = file;
     const reader = new FileReader();
-    reader.onload = (e) => {
-        previewImage.src = e.target.result;
-        dropZone.style.display = 'none';
-        previewBox.style.display = 'flex';
-        document.getElementById('result-box').style.display = 'none';
+    reader.onload = function (event) {
+        if (previewImage) {
+            previewImage.src = event.target.result;
+        }
+        if (dropZone) {
+            dropZone.style.display = 'none';
+        }
+        if (previewBox) {
+            previewBox.style.display = 'flex';
+        }
+        const resultBox = document.getElementById('result-box');
+        if (resultBox) {
+            resultBox.style.display = 'none';
+        }
     };
     reader.readAsDataURL(file);
 }
 
 function resetMedia() {
     selectedFile = null;
-    fileInput.value = '';
-    previewImage.src = '';
-    previewBox.style.display = 'none';
-    dropZone.style.display = 'flex';
-    document.getElementById('result-box').style.display = 'none';
+    if (fileInput) {
+        fileInput.value = '';
+    }
+    if (previewImage) {
+        previewImage.src = '';
+    }
+    if (previewBox) {
+        previewBox.style.display = 'none';
+    }
+    if (dropZone) {
+        dropZone.style.display = 'flex';
+    }
+    const resultBox = document.getElementById('result-box');
+    if (resultBox) {
+        resultBox.style.display = 'none';
+    }
 }
 
-dropZone.addEventListener('dragover', (e) => {
-    e.preventDefault();
-    dropZone.classList.add('dragover');
-});
+if (dropZone) {
+    dropZone.addEventListener('dragover', function (event) {
+        event.preventDefault();
+        dropZone.classList.add('dragover');
+    });
 
-dropZone.addEventListener('dragleave', () => {
-    dropZone.classList.remove('dragover');
-});
+    dropZone.addEventListener('dragleave', function () {
+        dropZone.classList.remove('dragover');
+    });
 
-dropZone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    dropZone.classList.remove('dragover');
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-        processChosenFile(e.dataTransfer.files[0]);
-    }
-});
+    dropZone.addEventListener('drop', function (event) {
+        event.preventDefault();
+        dropZone.classList.remove('dragover');
+        if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0]) {
+            processChosenFile(event.dataTransfer.files[0]);
+        }
+    });
+}
 
-// === 5. ЗАПИТИ ДО ШІ (GEMINI API) ===
 function getEndpointUrl() {
-    if (PROXY_URL) return PROXY_URL;
-    const apiKey = localStorage.getItem('deepcheck_gemini_key');
-    if (!apiKey) return null;
-    return `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    if (PROXY_URL) {
+        return PROXY_URL;
+    }
+    const apiKey = localStorage.getItem(STORAGE_KEY);
+    if (!apiKey) {
+        return null;
+    }
+    return 'https://generativelanguage.googleapis.com/v1beta/models/' + GEMINI_MODEL + ':generateContent?key=' + encodeURIComponent(apiKey.trim());
 }
 
 function fileToBase64(file) {
-    return new Promise((resolve, reject) => {
+    return new Promise(function (resolve, reject) {
         const reader = new FileReader();
-        reader.onload = () => resolve(reader.result.split(',')[1]);
-        reader.onerror = reject;
+        reader.onload = function () {
+            const resultStr = String(reader.result || '');
+            const parts = resultStr.split(',');
+            if (parts.length < 2) {
+                reject(new Error('Не вдалося прочитати файл.'));
+                return;
+            }
+            resolve(parts[1]);
+        };
+        reader.onerror = function () {
+            reject(new Error('Помилка читання файлу.'));
+        };
         reader.readAsDataURL(file);
     });
 }
@@ -160,139 +249,161 @@ function renderResult(rawText) {
     const progressFill = document.getElementById('progressFill');
     const resultContent = document.getElementById('resultContent');
 
-    // Шукаємо відсоток у першому рядку відповіді (наприклад: "Ймовірність ШІ: 85%")
     const match = rawText.match(/(\d{1,3})\s*%/);
-    const percent = match ? Math.min(100, Math.max(0, parseInt(match[1], 10))) : null;
-
-    if (percent !== null) {
-        resultScore.textContent = `Ймовірність ШІ: ${percent}%`;
-        progressFill.style.width = `${percent}%`;
-        if (percent >= 70) {
-            progressFill.style.backgroundColor = '#f97316'; // Помаранчевий/червоний
-        } else if (percent >= 35) {
-            progressFill.style.backgroundColor = '#facc15'; // Жовтий
-        } else {
-            progressFill.style.backgroundColor = '#2dd4bf'; // Зелений
-        }
-    } else {
-        resultScore.textContent = 'Результат перевірки';
-        progressFill.style.width = '100%';
-        progressFill.style.backgroundColor = '#38bdf8';
+    let percent = null;
+    if (match) {
+        percent = parseInt(match[1], 10);
+        if (percent > 100) percent = 100;
+        if (percent < 0) percent = 0;
     }
 
-    resultContent.textContent = rawText;
-    resultBox.style.display = 'block';
+    if (resultScore && progressFill) {
+        if (percent !== null) {
+            resultScore.textContent = 'Ймовірність: ' + percent + '%';
+            progressFill.style.width = percent + '%';
+            if (percent >= 70) {
+                progressFill.style.backgroundColor = '#991b1b';
+            } else if (percent >= 35) {
+                progressFill.style.backgroundColor = '#92400e';
+            } else {
+                progressFill.style.backgroundColor = '#2e8b57';
+            }
+        } else {
+            resultScore.textContent = 'Є відповідь';
+            progressFill.style.width = '100%';
+            progressFill.style.backgroundColor = '#2e8b57';
+        }
+    }
+
+    if (resultContent) {
+        resultContent.textContent = rawText;
+    }
+    if (resultBox) {
+        resultBox.style.display = 'block';
+    }
+}
+
+async function sendGeminiRequest(parts, button, defaultText, loadingText) {
+    const url = getEndpointUrl();
+    if (!url) {
+        openApiModal();
+        return;
+    }
+
+    if (button) {
+        button.disabled = true;
+        button.textContent = loadingText;
+    }
+
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                contents: [
+                    {
+                        parts: parts
+                    }
+                ]
+            })
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+            const errMsg = data && data.error && data.error.message ? data.error.message : 'Помилка запиту (' + response.status + ')';
+            throw new Error(errMsg);
+        }
+
+        let reply = '';
+        if (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) {
+            const outParts = data.candidates[0].content.parts;
+            for (let i = 0; i < outParts.length; i++) {
+                if (outParts[i].text) {
+                    reply += outParts[i].text;
+                }
+            }
+        }
+
+        if (!reply.trim()) {
+            reply = 'Немає текстової відповіді від моделі.';
+        }
+
+        renderResult(reply.trim());
+    } catch (error) {
+        renderResult('Помилка: ' + (error && error.message ? error.message : String(error)));
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = defaultText;
+        }
+    }
 }
 
 async function analyzeMedia() {
-    if (!selectedFile) return;
-
-    const url = getEndpointUrl();
-    if (!url) {
-        apiModal.style.display = 'flex';
+    if (!selectedFile) {
+        alert('Спочатку оберіть зображення.');
         return;
     }
 
     const btn = document.getElementById('analyzeMediaBtn');
-    btn.disabled = true;
-    btn.textContent = 'ШІ аналізує фото...';
 
     try {
         const base64Data = await fileToBase64(selectedFile);
-        const prompt = `Ти експерт-криміналіст із виявлення діпфейків та зображень, згенерованих ШІ.
-Проаналізуй це зображення.
-Відповідай українською мовою строго у такому форматі:
-Ймовірність ШІ: XX%
-Вердикт: (одне речення — чи схоже фото на реальне, чи на діпфейк/генерацію)
-Знайдені ознаки:
-• (ознака 1: шкіра, очі, зуби, пальці, волосся, освітлення, фон або цифровий шум)
-• (ознака 2)
-• (ознака 3)`;
+        const prompt = `Перевір зображення на ознаки штучної генерації чи редагування.
+Відповідай українською мовою у такому форматі:
+Ймовірність: XX%
+Висновок: (одне коротке речення)
+Ознаки:
+- (ознака 1)
+- (ознака 2)
+- (ознака 3)`;
 
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [{
-                    parts: [
-                        { text: prompt },
-                        {
-                            inline_data: {
-                                mime_type: selectedFile.type,
-                                data: base64Data
-                            }
-                        }
-                    ]
-                }]
-            })
-        });
-
-        const data = await response.json();
-        if (!response.ok) {
-            throw new Error(data.error?.message || 'Помилка звернення до Gemini API');
-        }
-
-        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Не вдалося отримати відповідь від моделі.';
-        renderResult(reply);
+        await sendGeminiRequest(
+            [
+                { text: prompt },
+                {
+                    inline_data: {
+                        mime_type: selectedFile.type || 'image/jpeg',
+                        data: base64Data
+                    }
+                }
+            ],
+            btn,
+            'Перевірити зображення',
+            'Перевіряю...'
+        );
     } catch (error) {
-        renderResult(`Помилка: ${error.message}\nПеревірте правильність API-ключа у правому верхньому куті.`);
-    } finally {
-        btn.disabled = false;
-        btn.textContent = 'Перевірити через ШІ';
+        renderResult('Помилка підготовки файлу: ' + error.message);
     }
 }
 
 async function analyzeText() {
-    const text = document.getElementById('textInput').value.trim();
+    const textArea = document.getElementById('textInput');
+    const text = textArea ? textArea.value.trim() : '';
     if (!text) {
-        alert('Вставте текст для перевірки.');
-        return;
-    }
-
-    const url = getEndpointUrl();
-    if (!url) {
-        apiModal.style.display = 'flex';
+        alert('Введіть текст для перевірки.');
         return;
     }
 
     const btn = document.getElementById('analyzeTextBtn');
-    btn.disabled = true;
-    btn.textContent = 'ШІ перевіряє текст...';
+    const prompt = `Перевір текст на ознаки автоматичної генерації або шаблонної подачі.
+Відповідай українською мовою у такому форматі:
+Ймовірність: XX%
+Висновок: (одне коротке речення)
+Ознаки:
+- (ознака 1)
+- (ознака 2)
+- (ознака 3)
 
-    try {
-        const prompt = `Ти аналітик медіаграмотності. Перевір наведений нижче текст на ознаки генерації штучним інтелектом, клікбейту або інформаційної маніпуляції.
-Відповідай українською мовою строго у такому форматі:
-Ймовірність ШІ: XX%
-Вердикт: (короткий висновок одним реченням)
-Ознаки аналізу:
-• (ознака 1)
-• (ознака 2)
-• (ознака 3)
-
-Текст для перевірки:
+Текст:
 """${text}"""`;
 
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                contents: [{
-                    parts: [{ text: prompt }]
-                }]
-            })
-        });
-
-        const data = await response.json();
-        if (!response.ok) {
-            throw new Error(data.error?.message || 'Помилка звернення до Gemini API');
-        }
-
-        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Не вдалося отримати відповідь від моделі.';
-        renderResult(reply);
-    } catch (error) {
-        renderResult(`Помилка: ${error.message}\nПеревірте правильність API-ключа у правому верхньому куті.`);
-    } finally {
-        btn.disabled = false;
-        btn.textContent = 'Перевірити текст';
-    }
+    await sendGeminiRequest(
+        [{ text: prompt }],
+        btn,
+        'Перевірити текст',
+        'Перевіряю...'
+    );
 }
